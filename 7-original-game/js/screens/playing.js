@@ -1,13 +1,13 @@
 
-/**
- * @file プレイ画面
- */
+
+// @file プレイ画面
+
 
 // 自機の移動速度
 const PLAYER_SPEED = 4;
 
 // 攻撃角度の変更速度
-const PLAYER_ROTATE_SPEED = 0.04;
+const PLAYER_ROTATE_SPEED = 0.03;
 
 // 弾の速度
 const BULLET_SPEED = 12;
@@ -19,10 +19,10 @@ const BULLET_RADIUS = 8;
 const AIM_LENGTH = 100;
 
 // 敵の出現間隔（フレーム）
-const ENEMY_SPAWN_INTERVAL = 60;
+const ENEMY_SPAWN_INTERVAL = 150;
 
 // 敵の落下速度
-const ENEMY_SPEED = 2;
+const ENEMY_SPEED = 1.2;
 
 const PLAYER_MAX_HP = 3;
 let playerHP = PLAYER_MAX_HP;
@@ -44,9 +44,8 @@ let enemies = [];
 let enemySpawnTimer = 0;
 
 
-/**
- * 自機の初期化
- */
+// 自機の初期化
+
 function resetPlayer() {
   player.x = CANVAS_W / 2;
   player.y = CANVAS_H / 2;
@@ -110,10 +109,11 @@ function updatePlaying() {
   // 弾の更新
   updateBullets();
 
-  // 敵の生成と更新
   updateEnemies();
 
   checkBulletEnemyCollision();
+
+  checkPlayerEnemyCollision();
 
   // 仮の終了操作
   if (wasKeyPressed('x')) {
@@ -125,9 +125,8 @@ function updatePlaying() {
 }
 
 
-/**
- * 弾を発射する
- */
+//弾を発射する
+
 function shootBullet() {
 
   const vx = Math.cos(player.angle) * BULLET_SPEED;
@@ -137,14 +136,14 @@ function shootBullet() {
     x: player.x + Math.cos(player.angle) * 30,
     y: player.y + Math.sin(player.angle) * 30,
     vx: vx,
-    vy: vy
+    vy: vy,
+    bounceCount: 0
   });
 }
 
 
-/**
- * 弾を移動させる
- */
+//弾を移動させる
+
 function updateBullets() {
 
   for (let i = bullets.length - 1; i >= 0; i--) {
@@ -154,38 +153,64 @@ function updateBullets() {
     bullet.x += bullet.vx;
     bullet.y += bullet.vy;
 
-    // 画面外の弾を削除
+    // 左右の壁に当たった場合
     if (
-      bullet.x < 0 ||
-      bullet.x > CANVAS_W ||
-      bullet.y < 0 ||
-      bullet.y > CANVAS_H
+      bullet.x - BULLET_RADIUS < 0 ||
+      bullet.x + BULLET_RADIUS > CANVAS_W
     ) {
+
+      bullet.vx *= -1;
+
+      // 画面内に戻す
+      bullet.x = constrain(
+        bullet.x,
+        BULLET_RADIUS,
+        CANVAS_W - BULLET_RADIUS
+      );
+
+      bullet.bounceCount++;
+    }
+
+    // 上下の壁に当たった場合
+    if (
+      bullet.y - BULLET_RADIUS < 0 ||
+      bullet.y + BULLET_RADIUS > CANVAS_H
+    ) {
+
+      bullet.vy *= -1;
+
+      // 画面内に戻す
+      bullet.y = constrain(
+        bullet.y,
+        BULLET_RADIUS,
+        CANVAS_H - BULLET_RADIUS
+      );
+
+      bullet.bounceCount++;
+    }
+
+    // 5回反射したら弾を削除
+    if (bullet.bounceCount >= 5) {
       bullets.splice(i, 1);
     }
   }
 }
 
 
-/**
- * 敵を生成する
- */
-function spawnEnemy() {
+// 敵を生成する
 
-  const enemyWidth = images.enemy1.width;
-  const enemyHeight = images.enemy1.height;
+function spawnEnemy(x, y) {
 
   enemies.push({
-    x: random(enemyWidth / 2, CANVAS_W - enemyWidth / 2),
-    y: -enemyHeight / 2,
+    x: x,
+    y: y,
     speed: ENEMY_SPEED
   });
 }
 
 
-/**
- * 敵の生成と移動
- */
+// 敵の生成と移動
+
 function updateEnemies() {
 
   // 敵の出現間隔をカウント
@@ -193,7 +218,42 @@ function updateEnemies() {
 
   // 一定時間ごとに敵を生成
   if (enemySpawnTimer >= ENEMY_SPAWN_INTERVAL) {
-    spawnEnemy();
+    const pattern = Math.floor(Math.random() * 3) + 1;
+    let groupcount;
+    let enemiespergroup;
+
+    if (pattern == 1) {
+      groupcount = 1;
+      enemiespergroup = 5;
+    } else if (pattern == 2) {
+      groupcount = 2;
+      enemiespergroup = 3;
+    } else if (pattern == 3) {
+      groupcount = 3;
+      enemiespergroup = 2;
+    }
+    const spacing = 60; // 敵の間隔
+    for (let g = 0; g < groupcount; g++) {
+
+      let centerx;
+
+      if (groupcount == 1) {
+        centerx = Math.random() * (CANVAS_W - 100) + 50;
+      } else {
+        centerx = (g + 1) * (CANVAS_W / (groupcount + 1));
+      }
+
+      for (let i = 0; i < enemiespergroup; i++) {
+        const offset =
+          (i - (enemiespergroup - 1) / 2) * spacing;
+
+        spawnEnemy(
+          centerx + offset,
+          -images.enemy1.height / 2
+        );
+      }
+    }
+
     enemySpawnTimer = 0;
   }
 
@@ -209,13 +269,15 @@ function updateEnemies() {
       enemies.splice(i, 1);
       playerHP--;
     }
+    if (enemy.x < 0 || enemy.x > CANVAS_W) {
+      enemies.splice(i, 1);
+    }
   }
 }
 
 
-/**
- * プレイ画面の描画
- */
+// プレイ画面の描画
+
 function drawPlaying() {
 
   // 背景
@@ -245,6 +307,8 @@ function drawPlaying() {
 
   noStroke();
 
+
+  noStroke();
   // プレイヤーの描画
   const x = player.x - images.player.width / 2;
   const y = player.y - images.player.height / 2;
@@ -276,21 +340,19 @@ function drawPlaying() {
 }
 
 
-/**
- * 弾と敵の当たり判定
- */
+// 弾と敵の当たり判定
+
+
+
 function checkBulletEnemyCollision() {
 
-  // 敵を後ろから確認
   for (let i = enemies.length - 1; i >= 0; i--) {
 
     const enemy = enemies[i];
 
-    // 敵の当たり判定の半径
     const enemyRadius =
       Math.min(images.enemy1.width, images.enemy1.height) / 2;
 
-    // 弾を後ろから確認
     for (let j = bullets.length - 1; j >= 0; j--) {
 
       const bullet = bullets[j];
@@ -303,21 +365,80 @@ function checkBulletEnemyCollision() {
         enemy.y
       );
 
-      // 当たっているか確認
+      // 接触しているか確認
       if (distance < BULLET_RADIUS + enemyRadius) {
 
-        // 敵を削除
+        // 敵を倒す
         enemies.splice(i, 1);
-
-        // 弾を削除
-        bullets.splice(j, 1);
 
         // スコア加算
         gameData.score += 100;
 
-        // この敵の確認を終了
+        // 敵から弾への方向を計算
+        const nx = (bullet.x - enemy.x) / distance;
+        const ny = (bullet.y - enemy.y) / distance;
+
+        // 弾の進行方向を反射させる
+        const dot =
+          bullet.vx * nx + bullet.vy * ny;
+
+        bullet.vx -= 2 * dot * nx;
+        bullet.vy -= 2 * dot * ny;
+
+        // 敵から少し離れた位置に移動
+        bullet.x = enemy.x +
+          nx * (BULLET_RADIUS + enemyRadius + 1);
+
+        bullet.y = enemy.y +
+          ny * (BULLET_RADIUS + enemyRadius + 1);
+
+        // 反射回数を加算
+        bullet.bounceCount++;
+
+        // 5回反射したら削除
+        if (bullet.bounceCount >= 5) {
+          bullets.splice(j, 1);
+        }
+
         break;
       }
+    }
+  }
+}
+
+//プレイヤーと敵の当たり判定
+
+function checkPlayerEnemyCollision() {
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+
+    const enemy = enemies[i];
+
+    // プレイヤーと敵の距離
+    const distance = dist(
+      player.x,
+      player.y,
+      enemy.x,
+      enemy.y
+    );
+
+    // プレイヤーの当たり判定
+    const playerRadius = 30;
+
+    // 敵の当たり判定
+    const enemyRadius = 30;
+
+    // 接触しているか確認
+    if (distance < playerRadius + enemyRadius) {
+
+      // 敵を削除
+      enemies.splice(i, 1);
+
+      // 体力を減らす
+      playerHP--;
+
+      // 体力が0以下にならないようにする
+      playerHP = Math.max(0, playerHP);
     }
   }
 }

@@ -22,6 +22,5 @@ function loadImages() {
   images.resultText = loadImage('assets/images/result_text.png');
   images.player = loadImage('assets/images/player.png');
   images.enemy1 = loadImage('assets/images/enemy_walk1.png');
-  images.enemy2 = loadImage('assets/images/enemy_chase1.png');
 
 }
