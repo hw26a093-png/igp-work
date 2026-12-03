@@ -15,11 +15,16 @@ const BULLET_SPEED = 12;
 // 弾の半径
 const BULLET_RADIUS = 8;
 
+// 弾の発射間隔（フレーム）
+const BULLET_SHOOT_INTERVAL = 30;
+
+let bulletShootTimer = 0;
+
 // 照準の長さ
 const AIM_LENGTH = 100;
 
 // 敵の出現間隔（フレーム）
-const ENEMY_SPAWN_INTERVAL = 150;
+const ENEMY_SPAWN_INTERVAL = 90;
 
 // 敵の落下速度
 const ENEMY_SPEED = 1.2;
@@ -51,6 +56,7 @@ function resetPlayer() {
   player.y = CANVAS_H / 2;
   player.angle = -Math.PI / 2;
   playerHP = PLAYER_MAX_HP;
+  bulletShootTimer = 0;
   bullets = [];
   enemies = [];
 
@@ -58,9 +64,8 @@ function resetPlayer() {
 }
 
 
-/**
- * プレイ画面の更新
- */
+//プレイ画面の更新
+
 function updatePlaying() {
 
   // プレイヤーの移動
@@ -78,12 +83,10 @@ function updatePlaying() {
   }
 
   // 攻撃角度の変更
-  if (isKeyDown('ArrowLeft')) {
-    player.angle -= PLAYER_ROTATE_SPEED;
-  }
-  if (isKeyDown('ArrowRight')) {
-    player.angle += PLAYER_ROTATE_SPEED;
-  }
+  player.angle = Math.atan2(
+    mouseY - player.y,
+    mouseX - player.x
+  );
 
   // 画面外への移動制限
   const halfWidth = images.player.width / 2;
@@ -101,9 +104,11 @@ function updatePlaying() {
     CANVAS_H - halfHeight
   );
 
-  // スペースキーで弾を発射
-  if (wasKeyPressed(' ')) {
+  bulletShootTimer++;
+  if (bulletShootTimer >= BULLET_SHOOT_INTERVAL) {
     shootBullet();
+    bullets.count++;
+    bulletShootTimer = 0;
   }
 
   // 弾の更新
@@ -137,7 +142,8 @@ function shootBullet() {
     y: player.y + Math.sin(player.angle) * 30,
     vx: vx,
     vy: vy,
-    bounceCount: 0
+    bounceCount: 0,
+    count: 0
   });
 }
 
@@ -189,8 +195,8 @@ function updateBullets() {
       bullet.bounceCount++;
     }
 
-    // 5回反射したら弾を削除
-    if (bullet.bounceCount >= 5) {
+    // 3回反射したら弾を削除
+    if (bullet.bounceCount >= 3) {
       bullets.splice(i, 1);
     }
   }
@@ -395,8 +401,8 @@ function checkBulletEnemyCollision() {
         // 反射回数を加算
         bullet.bounceCount++;
 
-        // 5回反射したら削除
-        if (bullet.bounceCount >= 5) {
+        // 3回反射したら削除
+        if (bullet.bounceCount >= 3) {
           bullets.splice(j, 1);
         }
 
