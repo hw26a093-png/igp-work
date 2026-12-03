@@ -345,34 +345,51 @@ function drawPlaying() {
   text('HP: ' + playerHP, 16, 80);
 }
 
+// 円と四角形の当たり判定
+function isCircleRectHit(circleX, circleY, radius, rectX, rectY, rectW, rectH) {
+
+  // 円の中心に最も近い四角形上の座標を求める
+  const closestX = Math.max(
+    rectX - rectW / 2,
+    Math.min(circleX, rectX + rectW / 2)
+  );
+
+  const closestY = Math.max(
+    rectY - rectH / 2,
+    Math.min(circleY, rectY + rectH / 2)
+  );
+
+  // 円の中心と最も近い点との距離
+  const dx = circleX - closestX;
+  const dy = circleY - closestY;
+
+  return dx * dx + dy * dy <= radius * radius;
+}
+
+
+
 
 // 弾と敵の当たり判定
-
-
-
 function checkBulletEnemyCollision() {
 
   for (let i = enemies.length - 1; i >= 0; i--) {
 
     const enemy = enemies[i];
 
-    const enemyRadius =
-      Math.min(images.enemy1.width, images.enemy1.height) / 2;
-
     for (let j = bullets.length - 1; j >= 0; j--) {
 
       const bullet = bullets[j];
 
-      // 弾と敵の距離
-      const distance = dist(
+      // 弾と敵の当たり判定
+      if (isCircleRectHit(
         bullet.x,
         bullet.y,
+        BULLET_RADIUS,
         enemy.x,
-        enemy.y
-      );
-
-      // 接触しているか確認
-      if (distance < BULLET_RADIUS + enemyRadius) {
+        enemy.y,
+        images.enemy1.width,
+        images.enemy1.height
+      )) {
 
         // 敵を倒す
         enemies.splice(i, 1);
@@ -380,23 +397,36 @@ function checkBulletEnemyCollision() {
         // スコア加算
         gameData.score += 100;
 
-        // 敵から弾への方向を計算
-        const nx = (bullet.x - enemy.x) / distance;
-        const ny = (bullet.y - enemy.y) / distance;
+        // 弾の反射方向を計算
+        const dx = bullet.x - enemy.x;
+        const dy = bullet.y - enemy.y;
 
-        // 弾の進行方向を反射させる
-        const dot =
-          bullet.vx * nx + bullet.vy * ny;
+        let nx, ny;
+
+        // 左右の面に当たった場合
+        if (Math.abs(dx / images.enemy1.width) >
+          Math.abs(dy / images.enemy1.height)) {
+          nx = Math.sign(dx);
+          ny = 0;
+        }
+        // 上下の面に当たった場合
+        else {
+          nx = 0;
+          ny = Math.sign(dy);
+        }
+
+        // 進行方向を反射
+        const dot = bullet.vx * nx + bullet.vy * ny;
 
         bullet.vx -= 2 * dot * nx;
         bullet.vy -= 2 * dot * ny;
 
-        // 敵から少し離れた位置に移動
-        bullet.x = enemy.x +
-          nx * (BULLET_RADIUS + enemyRadius + 1);
+        // 敵から少し離す
+        bullet.x = enemy.x + nx *
+          (images.enemy1.width / 2 + BULLET_RADIUS + 1);
 
-        bullet.y = enemy.y +
-          ny * (BULLET_RADIUS + enemyRadius + 1);
+        bullet.y = enemy.y + ny *
+          (images.enemy1.height / 2 + BULLET_RADIUS + 1);
 
         // 反射回数を加算
         bullet.bounceCount++;
@@ -411,6 +441,7 @@ function checkBulletEnemyCollision() {
     }
   }
 }
+
 
 //プレイヤーと敵の当たり判定
 
