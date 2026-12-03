@@ -391,6 +391,68 @@ function drawPlaying() {
   text('WASD: 移動 / ←→: 照準 / SPACE: 発射', 16, 48);
 
   text('HP: ' + playerHP, 16, 80);
+
+  // フィーバーゲージ
+  drawFeverGauge();
+}
+
+// フィーバーゲージの描画
+function drawFeverGauge() {
+
+  // ゲージの位置と大きさ
+  const gaugeX = CANVAS_W - 45;
+  const gaugeY = CANVAS_H / 2 - 150;
+  const gaugeW = 24;
+  const gaugeH = 300;
+
+  // ゲージの分割数
+  const segmentCount = 30;
+  const gap = 2;
+
+  // 1つのブロックの高さ
+  const segmentH = (gaugeH - gap * (segmentCount - 1))
+    / segmentCount;
+
+  // 現在のカウントから表示するブロック数を計算
+  const filledCount = Math.ceil(
+    Math.min(fevercount, FEVER_MAX_COUNT) / 10
+  );
+
+  // ゲージの背景
+  noStroke();
+  fill(40, 40, 40);
+  rect(gaugeX, gaugeY, gaugeW, gaugeH, 5);
+
+  // 下からブロックを積み上げる
+  for (let i = 0; i < segmentCount; i++) {
+
+    const segmentY =
+      gaugeY + gaugeH - segmentH - i * (segmentH + gap);
+
+    if (i < filledCount) {
+
+      // フィーバー中は色を変える
+      if (isFever) {
+        fill(255, 100, 0);
+      } else {
+        fill(255, 200, 30);
+      }
+
+    } else {
+      fill(90, 90, 90);
+    }
+
+    rect(gaugeX + 3, segmentY,
+      gaugeW - 6, segmentH, 2);
+  }
+
+  // ゲージの外枠
+  noFill();
+  stroke(255);
+  strokeWeight(2);
+  rect(gaugeX, gaugeY, gaugeW, gaugeH, 5);
+
+  noStroke();
 }
 
 // 円と四角形の当たり判定
