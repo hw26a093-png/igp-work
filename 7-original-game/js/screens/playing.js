@@ -9,14 +9,20 @@ const PLAYER_SPEED = 4;
 // 攻撃角度の変更速度
 const PLAYER_ROTATE_SPEED = 0.03;
 
-// 弾の速度
-const BULLET_SPEED = 12;
+// 通常時の弾の性能
+const NORMAL_BULLET_SPEED = 12;
+const NORMAL_BULLET_RADIUS = 8;
+const NORMAL_BULLET_SHOOT_INTERVAL = 30;
 
-// 弾の半径
-const BULLET_RADIUS = 8;
+// フィーバー中の弾の性能
+const FEVER_BULLET_SPEED = 20;
+const FEVER_BULLET_RADIUS = 12;
+const FEVER_BULLET_SHOOT_INTERVAL = 10;
 
-// 弾の発射間隔（フレーム）
-const BULLET_SHOOT_INTERVAL = 30;
+// 現在の弾の性能
+let BULLET_SPEED = NORMAL_BULLET_SPEED;
+let BULLET_RADIUS = NORMAL_BULLET_RADIUS;
+let BULLET_SHOOT_INTERVAL = NORMAL_BULLET_SHOOT_INTERVAL;
 
 let bulletShootTimer = 0;
 
@@ -29,6 +35,8 @@ const ENEMY_SPAWN_INTERVAL = 90;
 // 敵の落下速度
 const ENEMY_SPEED = 1.2;
 
+
+
 const PLAYER_MAX_HP = 3;
 let playerHP = PLAYER_MAX_HP;
 
@@ -38,6 +46,11 @@ let player = {
   y: 0,
   angle: -Math.PI / 2
 };
+
+// フィーバーの設定
+const FEVER_MAX_COUNT = 300;
+let fevercount = 0;
+let isFever = false;
 
 // 弾の配列
 let bullets = [];
@@ -59,6 +72,12 @@ function resetPlayer() {
   bulletShootTimer = 0;
   bullets = [];
   enemies = [];
+  fevercount = 0;
+  isFever = false;
+
+  BULLET_SPEED = NORMAL_BULLET_SPEED;
+  BULLET_RADIUS = NORMAL_BULLET_RADIUS;
+  BULLET_SHOOT_INTERVAL = NORMAL_BULLET_SHOOT_INTERVAL;
 
   enemySpawnTimer = 0;
 }
@@ -67,6 +86,33 @@ function resetPlayer() {
 //プレイ画面の更新
 
 function updatePlaying() {
+  // フィーバー開始判定
+  if (!isFever && fevercount >= FEVER_MAX_COUNT) {
+    isFever = true;
+  }
+
+  // フィーバー中の処理
+  if (isFever) {
+    BULLET_SPEED = FEVER_BULLET_SPEED;
+    BULLET_RADIUS = FEVER_BULLET_RADIUS;
+    BULLET_SHOOT_INTERVAL = FEVER_BULLET_SHOOT_INTERVAL;
+
+    // フィーバーカウントを1減らす
+    fevercount--;
+
+    // フィーバー終了判定
+    if (fevercount <= 0) {
+      fevercount = 0;
+      isFever = false;
+    }
+  }
+
+  // 通常時の性能に戻す
+  if (!isFever) {
+    BULLET_SPEED = NORMAL_BULLET_SPEED;
+    BULLET_RADIUS = NORMAL_BULLET_RADIUS;
+    BULLET_SHOOT_INTERVAL = NORMAL_BULLET_SHOOT_INTERVAL;
+  }
 
   // プレイヤーの移動
   if (isKeyDown('a')) {
@@ -110,6 +156,8 @@ function updatePlaying() {
     bullets.count++;
     bulletShootTimer = 0;
   }
+
+
 
   // 弾の更新
   updateBullets();
@@ -396,6 +444,9 @@ function checkBulletEnemyCollision() {
 
         // スコア加算
         gameData.score += 100;
+        if (!isFever) {
+          fevercount += 5;
+        }
 
         // 弾の反射方向を計算
         const dx = bullet.x - enemy.x;
@@ -479,3 +530,4 @@ function checkPlayerEnemyCollision() {
     }
   }
 }
+
